@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TaskFlow API · Task Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#0b1020; --card:#131a33; --line:#222c52; --text:#e8ecf8; --muted:#8f9bc0; --brand:#7c5cff; --brand2:#22d3ee; --green:#34d399; --amber:#fbbf24; --red:#f87171; --blue:#60a5fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  body::before { content:""; position:fixed; inset:0; background:radial-gradient(600px 400px at 85% -5%,rgba(124,92,255,.35),transparent),radial-gradient(500px 360px at 0% 10%,rgba(34,211,238,.18),transparent); pointer-events:none; }
+  .wrap { position:relative; width:min(1000px,92%); margin:0 auto; padding:56px 0 40px; }
+  .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; background:rgba(52,211,153,.12); color:var(--green); font-weight:600; font-size:.85rem; border:1px solid rgba(52,211,153,.3); }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 rgba(52,211,153,.7); animation:pulse 1.8s infinite; }
+  .pill.off { background:rgba(248,113,113,.12); color:var(--red); border-color:rgba(248,113,113,.3); } .pill.off .dot { background:var(--red); animation:none; }
+  h1 { font-family:Poppins,sans-serif; font-size:clamp(2.2rem,6vw,3.6rem); margin:18px 0 8px; line-height:1.1; }
+  h1 span { background:linear-gradient(90deg,var(--brand),var(--brand2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--muted); max-width:620px; font-size:1.08rem; margin:0 0 28px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:44px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .stat b { display:block; font-family:Poppins,sans-serif; font-size:1.9rem; }
+  .stat small { color:var(--muted); }
+  .stat.t b { color:var(--brand2); } .stat.p b { color:var(--amber); } .stat.i b { color:var(--blue); } .stat.c b { color:var(--green); }
+  h2 { font-family:Poppins,sans-serif; font-size:1.3rem; margin:36px 0 14px; }
+  .ep { display:grid; grid-template-columns:84px 1fr; gap:6px 16px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin-bottom:10px; transition:transform .2s,border-color .2s; }
+  .ep:hover { transform:translateX(4px); border-color:var(--brand); }
+  .m { font-family:'JetBrains Mono',monospace; font-size:.78rem; text-align:center; padding:5px 0; border-radius:8px; font-weight:600; }
+  .GET { background:rgba(52,211,153,.14); color:var(--green); } .POST { background:rgba(251,191,36,.14); color:var(--amber); } .PATCH { background:rgba(96,165,250,.14); color:var(--blue); } .DELETE { background:rgba(248,113,113,.14); color:var(--red); }
+  code { font-family:'JetBrains Mono',monospace; font-size:.9rem; } .ep span { color:var(--muted); font-size:.88rem; grid-column:2; }
+  .chips { display:flex; flex-wrap:wrap; gap:10px; }
+  .chip { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-family:'JetBrains Mono',monospace; font-size:.82rem; color:var(--brand2); }
+  pre { background:#0a0e1d; border:1px solid var(--line); border-radius:14px; padding:18px; overflow-x:auto; color:#c9d3f5; font-family:'JetBrains Mono',monospace; font-size:.84rem; }
+  footer { margin-top:44px; color:var(--muted); font-size:.85rem; text-align:center; border-top:1px solid var(--line); padding-top:20px; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 10px rgba(52,211,153,0); } 100% { box-shadow:0 0 0 0 rgba(52,211,153,0); } }
+  @media (max-width:640px) { .stats { grid-template-columns:repeat(2,1fr); } .ep { grid-template-columns:1fr; } .ep span { grid-column:1; } .m { width:80px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="pill" id="pill"><i class="dot"></i><span id="pillText">Checking server…</span></span>
+  <h1>Task<span>Flow</span> API</h1>
+  <p class="sub">A clean REST API for managing tasks, built with Node.js, Express and MongoDB. Test it with Postman using the endpoints below.</p>
+
+  <div class="stats">
+    <div class="stat t"><b id="sTotal">–</b><small>Total tasks</small></div>
+    <div class="stat p"><b id="sPending">–</b><small>Pending</small></div>
+    <div class="stat i"><b id="sProgress">–</b><small>In progress</small></div>
+    <div class="stat c"><b id="sDone">–</b><small>Completed</small></div>
+  </div>
+
+  <h2>Endpoints</h2>
+  <div class="ep"><b class="m GET">GET</b><code>/api/tasks</code><span>List all tasks (supports filters, search and sorting)</span></div>
+  <div class="ep"><b class="m GET">GET</b><code>/api/tasks/stats</code><span>Task counts by status</span></div>
+  <div class="ep"><b class="m GET">GET</b><code>/api/tasks/:id</code><span>Get one task by its MongoDB ID</span></div>
+  <div class="ep"><b class="m POST">POST</b><code>/api/tasks</code><span>Create a task</span></div>
+  <div class="ep"><b class="m PATCH">PATCH</b><code>/api/tasks/:id</code><span>Update only the fields you send</span></div>
+  <div class="ep"><b class="m DELETE">DELETE</b><code>/api/tasks/:id</code><span>Delete a task</span></div>
+
+  <h2>Query parameters</h2>
+  <div class="chips">
+    <span class="chip">?status=Pending</span><span class="chip">?priority=High</span><span class="chip">?search=assignment</span>
+    <span class="chip">?sort=latest|oldest|dueDate</span><span class="chip">?status=Pending&amp;priority=High&amp;sort=dueDate</span>
+  </div>
+
+  <h2>Quick example</h2>
+<pre>POST /api/tasks
+Content-Type: application/json
+
+{
+  "title": "Finish React assignment",
+  "priority": "High",
+  "dueDate": "2026-12-31"
+}</pre>
+  <footer>TaskFlow · College Milestone Project 3 · Send <code>Accept: application/json</code> to <code>/</code> for the JSON health check</footer>
+</div>
+<script>
+  // Health check: ask the same "/" route for JSON
+  fetch("/", { headers: { Accept: "application/json" } })
+    .then((r) => r.json())
+    .then((d) => {
+      const ok = d.database === "connected";
+      document.getElementById("pill").classList.toggle("off", !ok);
+      document.getElementById("pillText").textContent = ok ? "API online · database connected" : "API online · database " + d.database;
+    })
+    .catch(() => {
+      document.getElementById("pill").classList.add("off");
+      document.getElementById("pillText").textContent = "Server unreachable";
+    });
+  // Live task numbers
+  fetch("/api/tasks/stats")
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d.success) return;
+      document.getElementById("sTotal").textContent = d.data.total;
+      document.getElementById("sPending").textContent = d.data.pending;
+      document.getElementById("sProgress").textContent = d.data.inProgress;
+      document.getElementById("sDone").textContent = d.data.completed;
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
